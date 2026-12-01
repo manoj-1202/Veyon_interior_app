@@ -146,6 +146,7 @@ const buildPDFInvoiceData = (profile: any = companyProfile): InvoiceData | null 
       finish: item.finish || '',
       hardware: item.hardware_specification || '',
       installation: item.installation_included,
+      variants: item.selected_variants || [],
     })),
 
     subtotal,
@@ -584,11 +585,12 @@ setCompanyProfile(profileData)
                   {items.map((item) => (
                     <tr key={item.id}>
                       <td className="whitespace-nowrap px-6 py-4 font-medium">
-                        {item.service_category}
+                        {item.service_category}{item.selected_variants?.length ? <span className="ml-2 text-sm font-normal text-muted-foreground">({item.selected_variants.join(', ')})</span> : null}
                       </td>
                       <td className="px-6 py-4 text-muted-foreground">
                         <div>{item.description || '—'}</div>
                         <div className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+                          {item.selected_variants?.length ? <p>Type: {item.selected_variants.join(', ')}</p> : null}
                           {(item.width_mm || item.height_mm) && <p>Size: {item.width_mm || '—'} × {item.height_mm || '—'} mm</p>}
                           {item.profile_series && <p>Profile / material: {item.profile_series}</p>}
                           {item.glass_specification && <p>Glass / specification: {item.glass_specification}</p>}

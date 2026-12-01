@@ -8,13 +8,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { SERVICE_CATEGORIES, PROJECT_TYPES, UNITS, type GstType } from '@/types/database';
+import { PROJECT_TYPES, UNITS, type GstType } from '@/types/database';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { calculateGST, calculateRoundOff, formatCurrency } from '@/lib/invoice-utils';
 import type { Json } from '@/integrations/supabase/types';
 import { Download, Plus, Trash2, Pencil, FileText } from 'lucide-react';
 import { toast } from 'sonner';
+import { useProductCatalog } from '@/hooks/useProductCatalog';
+import { VariantChecklist } from '@/components/products/VariantChecklist';
+import { Link } from 'react-router-dom';
 
 type QuoteItem = {
   id: string;
@@ -30,6 +33,7 @@ type QuoteItem = {
   unit: string;
   rate: number;
   installation: boolean;
+  selectedVariants: string[];
 };
 type QuoteData = {
   version: 2;
@@ -52,12 +56,13 @@ type QuoteData = {
 type SavedQuote = QuoteData & { id: string; grandTotal: number };
 
 const today = () => new Date().toISOString().slice(0, 10);
-const newItem = (): QuoteItem => ({ id: crypto.randomUUID(), category: '', description: '', width: '', height: '', profile: '', glass: '', finish: '', hardware: '', quantity: 1, unit: 'Piece', rate: 0, installation: true });
+const newItem = (): QuoteItem => ({ id: crypto.randomUUID(), category: '', description: '', width: '', height: '', profile: '', glass: '', finish: '', hardware: '', quantity: 1, unit: 'Piece', rate: 0, installation: true, selectedVariants: [] });
 const formatINR = (value: number) => `INR ${new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)}`;
 const initialQuote = (quoteNumber = ''): QuoteData => ({ version: 2, quoteNumber, clientName: '', contactPerson: '', phone: '', email: '', projectTitle: '', projectType: 'Residential', siteAddress: '', issueDate: today(), validUntil: '', installationDate: '', gstType: 'cgst_sgst', discount: 0, notes: '', items: [newItem()] });
 
 export default function Quotations() {
   const { user } = useAuth();
+  const { products } = useProductCatalog();
   const [quotes, setQuotes] = useState<SavedQuote[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -87,7 +92,7 @@ export default function Quotations() {
   const roundOff = calculateRoundOff(subtotal - discount + tax.cgst + tax.sgst + tax.igst);
   const grandTotal = Math.round(subtotal - discount + tax.cgst + tax.sgst + tax.igst);
 
-  const updateItem = (id: string, field: keyof QuoteItem, value: string | number | boolean) => {
+  const updateItem = (id: string, field: keyof QuoteItem, value: QuoteItem[keyof QuoteItem]) => {
     setForm((current) => ({ ...current, items: current.items.map((item) => item.id === id ? { ...item, [field]: value } : item) }));
   };
   const startNew = () => {
@@ -98,7 +103,7 @@ export default function Quotations() {
   const edit = (quote: SavedQuote) => {
     const { id, grandTotal: _grandTotal, ...data } = quote;
     setEditingId(id);
-    setForm({ ...data, items: data.items.map((item) => ({ ...item, id: item.id || crypto.randomUUID() })) });
+    setForm({ ...data, items: data.items.map((item) => ({ ...item, id: item.id || crypto.randomUUID(), selectedVariants: item.selectedVariants || [] })) });
   };
 
   const downloadPdf = (quote: QuoteData, total: number) => {
@@ -127,7 +132,7 @@ export default function Quotations() {
       head: [['Product / work', 'Specification', 'Qty', 'Unit', 'Rate', 'Amount']],
       body: quote.items.map((item) => {
         const dimensions = item.width || item.height ? `${item.width || '-'} x ${item.height || '-'} mm` : '';
-        const specifications = [dimensions, item.profile && `Profile: ${item.profile}`, item.glass && `Spec: ${item.glass}`, item.finish && `Finish: ${item.finish}`, item.hardware && `Hardware: ${item.hardware}`, item.installation ? 'Installation included' : 'Installation excluded'].filter(Boolean).join('\n');
+        const specifications = [item.selectedVariants?.length && `Type: ${item.selectedVariants.join(', ')}`, dimensions, item.profile && `Profile: ${item.profile}`, item.glass && `Spec: ${item.glass}`, item.finish && `Finish: ${item.finish}`, item.hardware && `Hardware: ${item.hardware}`, item.installation ? 'Installation included' : 'Installation excluded'].filter(Boolean).join('\n');
         return [[item.category, item.description].filter(Boolean).join('\n'), specifications || '-', String(item.quantity), item.unit, formatINR(item.rate), formatINR(item.quantity * item.rate)];
       }),
       styles: { font: 'helvetica', fontSize: 8, cellPadding: 3, textColor: [39, 48, 43], lineColor: [222, 228, 223], lineWidth: 0.2 },
@@ -209,10 +214,11 @@ export default function Quotations() {
         </section>
 
         <section className="glass-card rounded-xl p-6">
-          <div className="mb-5 flex items-center justify-between"><div><h2 className="text-lg font-semibold">Products & specifications</h2><p className="text-sm text-muted-foreground">Record each opening, room, finish, and included work</p></div><Button type="button" variant="outline" size="sm" onClick={() => setForm({ ...form, items: [...form.items, newItem()] })}><Plus className="mr-2 h-4 w-4" />Add line</Button></div>
+          <div className="mb-5 flex items-center justify-between"><div><h2 className="text-lg font-semibold">Products & specifications</h2><p className="text-sm text-muted-foreground">Record each opening, room, finish, and included work</p></div><div className="flex gap-2"><Button asChild type="button" variant="outline" size="sm"><Link to="/products" target="_blank" rel="noreferrer">Add products</Link></Button><Button type="button" variant="outline" size="sm" onClick={() => setForm({ ...form, items: [...form.items, newItem()] })}><Plus className="mr-2 h-4 w-4" />Add line</Button></div></div>
           <div className="space-y-4">{form.items.map((item, index) => <div key={item.id} className="space-y-4 rounded-xl border border-border bg-background p-4">
             <div className="flex items-center justify-between"><p className="text-sm font-semibold text-primary">Line {index + 1}</p><Button type="button" variant="ghost" size="icon" aria-label="Remove line" disabled={form.items.length === 1} onClick={() => setForm({ ...form, items: form.items.filter((row) => row.id !== item.id) })}><Trash2 className="h-4 w-4 text-destructive" /></Button></div>
-            <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label>Product / work category</Label><Select value={item.category} onValueChange={(value) => updateItem(item.id, 'category', value)}><SelectTrigger><SelectValue placeholder="Choose category" /></SelectTrigger><SelectContent>{SERVICE_CATEGORIES.map((category) => <SelectItem key={category} value={category}>{category}</SelectItem>)}</SelectContent></Select></div><div className="space-y-2"><Label>Room / opening / item reference</Label><Input value={item.description} onChange={(e) => updateItem(item.id, 'description', e.target.value)} placeholder="e.g. Bedroom 1 - W03" /></div></div>
+            <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label>Product / work category</Label><Select value={item.category} onValueChange={(value) => { updateItem(item.id, 'category', value); updateItem(item.id, 'selectedVariants', []); }}><SelectTrigger><SelectValue placeholder="Choose product" /></SelectTrigger><SelectContent>{products.map((product) => <SelectItem key={product.id} value={product.name}>{product.name}</SelectItem>)}</SelectContent></Select></div><div className="space-y-2"><Label>Room / opening / item reference</Label><Input value={item.description} onChange={(e) => updateItem(item.id, 'description', e.target.value)} placeholder="e.g. Bedroom 1 - W03" /></div></div>
+            <VariantChecklist idPrefix={item.id} variants={products.find((product) => product.name === item.category)?.variants || []} selected={item.selectedVariants || []} onChange={(value) => updateItem(item.id, 'selectedVariants', value)} />
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><div className="space-y-2"><Label>Width (mm)</Label><Input type="number" min="0" value={item.width} onChange={(e) => updateItem(item.id, 'width', e.target.value)} placeholder="Optional" /></div><div className="space-y-2"><Label>Height (mm)</Label><Input type="number" min="0" value={item.height} onChange={(e) => updateItem(item.id, 'height', e.target.value)} placeholder="Optional" /></div><div className="space-y-2"><Label>Profile / material</Label><Input value={item.profile} onChange={(e) => updateItem(item.id, 'profile', e.target.value)} placeholder="Profile series / board" /></div><div className="space-y-2"><Label>Glass / product spec</Label><Input value={item.glass} onChange={(e) => updateItem(item.id, 'glass', e.target.value)} placeholder="Glass / panel details" /></div><div className="space-y-2"><Label>Colour / finish</Label><Input value={item.finish} onChange={(e) => updateItem(item.id, 'finish', e.target.value)} placeholder="Finish" /></div><div className="space-y-2"><Label>Hardware</Label><Input value={item.hardware} onChange={(e) => updateItem(item.id, 'hardware', e.target.value)} placeholder="Lock, handle, fittings" /></div><div className="space-y-2"><Label>Quantity</Label><Input type="number" min="0.01" step="0.01" value={item.quantity} onChange={(e) => updateItem(item.id, 'quantity', Number(e.target.value) || 0)} /></div><div className="space-y-2"><Label>Unit</Label><Select value={item.unit} onValueChange={(value) => updateItem(item.id, 'unit', value)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{UNITS.map((unit) => <SelectItem key={unit} value={unit}>{unit}</SelectItem>)}</SelectContent></Select></div><div className="space-y-2"><Label>Rate (₹)</Label><Input type="number" min="0" step="0.01" value={item.rate || ''} onChange={(e) => updateItem(item.id, 'rate', Number(e.target.value) || 0)} /></div><div className="space-y-2"><Label>Line total</Label><div className="flex h-10 items-center font-semibold">{formatCurrency(item.quantity * item.rate)}</div></div></div>
             <label className="flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" className="h-4 w-4 accent-primary" checked={item.installation} onChange={(e) => updateItem(item.id, 'installation', e.target.checked)} />Installation included</label>
           </div>)}</div>

@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      business_products: {
+        Row: {
+          id: string
+          user_id: string
+          name: string
+          variants: string[]
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          name: string
+          variants?: string[]
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          name?: string
+          variants?: string[]
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       quotations: {
         Row: {
           client_name: string
@@ -164,6 +191,7 @@ export type Database = {
       invoice_items: {
         Row: {
           created_at: string | null
+          selected_variants: string[]
           description: string | null
           finish: string | null
           glass_specification: string | null
@@ -182,6 +210,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string | null
+          selected_variants?: string[]
           description?: string | null
           finish?: string | null
           glass_specification?: string | null
@@ -200,6 +229,7 @@ export type Database = {
         }
         Update: {
           created_at?: string | null
+          selected_variants?: string[]
           description?: string | null
           finish?: string | null
           glass_specification?: string | null

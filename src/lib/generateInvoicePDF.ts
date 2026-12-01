@@ -15,7 +15,7 @@ export interface InvoiceData {
   site: { address: string; contactName: string; contactPhone: string; measurementDate: string; installationDate: string };
   items: {
     name: string; description: string; qty: number; unit: string; price: number; total: number;
-    width: number | null; height: number | null; profile: string; glass: string; finish: string; hardware: string; installation: boolean;
+    width: number | null; height: number | null; profile: string; glass: string; finish: string; hardware: string; installation: boolean; variants: string[];
   }[];
   subtotal: number;
   discountAmount: number;
@@ -94,7 +94,7 @@ export async function generateInvoicePDF(invoice: InvoiceData) {
     head: [['Product / work', 'Specification', 'Qty', 'Unit', 'Rate', 'Amount']],
     body: invoice.items.map((item) => {
       const dimensions = item.width || item.height ? `${item.width || '-'} x ${item.height || '-'} mm` : '';
-      const specs = [dimensions, item.profile && `Profile / material: ${item.profile}`, item.glass && `Product spec: ${item.glass}`, item.finish && `Finish: ${item.finish}`, item.hardware && `Hardware: ${item.hardware}`, item.installation ? 'Installation included' : 'Installation excluded'].filter(Boolean).join('\n');
+      const specs = [item.variants?.length && `Type: ${item.variants.join(', ')}`, dimensions, item.profile && `Profile / material: ${item.profile}`, item.glass && `Product spec: ${item.glass}`, item.finish && `Finish: ${item.finish}`, item.hardware && `Hardware: ${item.hardware}`, item.installation ? 'Installation included' : 'Installation excluded'].filter(Boolean).join('\n');
       return [[item.name, item.description].filter(Boolean).join('\n'), specs || '-', String(item.qty), item.unit, inr(item.price), inr(item.total)];
     }),
     theme: 'grid',

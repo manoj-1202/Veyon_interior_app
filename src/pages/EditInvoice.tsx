@@ -22,7 +22,6 @@ import {
   formatCurrency,
 } from '@/lib/invoice-utils';
 import {
-  SERVICE_CATEGORIES,
   PROJECT_TYPES,
   PROJECT_STAGES,
   UNITS,
@@ -32,6 +31,8 @@ import {
 } from '@/types/database';
 import { Loader2, Plus, Trash2, ArrowLeft, Save } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useProductCatalog } from '@/hooks/useProductCatalog';
+import { VariantChecklist } from '@/components/products/VariantChecklist';
 
 interface LineItem {
   id: string;
@@ -48,11 +49,13 @@ interface LineItem {
   finish: string;
   hardware_specification: string;
   installation_included: boolean;
+  selected_variants: string[];
 }
 
 export default function EditInvoice() {
   const { id } = useParams();
   const { user } = useAuth();
+  const { products } = useProductCatalog();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
@@ -160,6 +163,7 @@ export default function EditInvoice() {
             finish: item.finish || '',
             hardware_specification: item.hardware_specification || '',
             installation_included: item.installation_included ?? true,
+            selected_variants: item.selected_variants || [],
           }))
         );
       } else {
@@ -179,6 +183,7 @@ export default function EditInvoice() {
             finish: '',
             hardware_specification: '',
             installation_included: true,
+            selected_variants: [],
           },
         ]);
       }
@@ -225,6 +230,7 @@ export default function EditInvoice() {
         finish: '',
         hardware_specification: '',
         installation_included: true,
+        selected_variants: [],
       },
     ]);
   };
@@ -330,6 +336,7 @@ export default function EditInvoice() {
           finish: item.finish || null,
           hardware_specification: item.hardware_specification || null,
           installation_included: item.installation_included,
+          selected_variants: item.selected_variants,
         }))
       );
 
@@ -487,11 +494,13 @@ export default function EditInvoice() {
         {/* Line Items */}
         <div className="glass-card rounded-xl border border-border p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="font-display text-lg font-semibold">Products & Work</h3>
+            <div><h3 className="font-display text-lg font-semibold">Products & Work</h3><p className="text-xs text-muted-foreground">Choose a product category and its available types.</p></div>
+            <div className="flex gap-2"><Button asChild type="button" variant="outline" size="sm"><Link to="/products" target="_blank" rel="noreferrer">Add products</Link></Button>
             <Button type="button" variant="outline" size="sm" onClick={addItem}>
               <Plus className="mr-2 h-4 w-4" />
               Add Item
             </Button>
+            </div>
           </div>
 
           <div className="space-y-4">
@@ -504,21 +513,26 @@ export default function EditInvoice() {
                   <Label className="text-xs">Product / Work Category</Label>
                   <Select
                     value={item.service_category}
-                    onValueChange={(value) =>
-                      updateItem(item.id, 'service_category', value)
-                    }
+                    onValueChange={(value) => {
+                      updateItem(item.id, 'service_category', value);
+                      updateItem(item.id, 'selected_variants', []);
+                    }}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select service" />
                     </SelectTrigger>
                     <SelectContent>
-                      {SERVICE_CATEGORIES.map((cat) => (
-                        <SelectItem key={cat} value={cat}>
-                          {cat}
+                      {products.map((product) => (
+                        <SelectItem key={product.id} value={product.name}>
+                          {product.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+
+                <div className="sm:col-span-12">
+                  <VariantChecklist idPrefix={item.id} variants={products.find((product) => product.name === item.service_category)?.variants || []} selected={item.selected_variants} onChange={(value) => updateItem(item.id, 'selected_variants', value)} />
                 </div>
 
                 <div className="sm:col-span-3">

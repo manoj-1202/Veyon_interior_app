@@ -102,6 +102,7 @@ export interface InvoiceItem {
   finish: string | null;
   hardware_specification: string | null;
   installation_included: boolean;
+  selected_variants: string[];
   created_at: string;
 }
 
@@ -127,18 +128,6 @@ export interface Receipt {
   balance_after_payment: number;
   created_at: string;
 }
-
-export const SERVICE_CATEGORIES = [
-  'uPVC Windows',
-  'uPVC Doors',
-  'Aluminium Windows',
-  'Cupboards',
-  'Wardrobes',
-  'False Ceilings',
-  'Wall Panels',
-  'Installation',
-  'Other',
-] as const;
 
 export const PROJECT_TYPES = [
   'Residential',
