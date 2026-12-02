@@ -13,6 +13,7 @@ import {
   PanelsTopLeft,
   Receipt,
   ClipboardList,
+  Package,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -32,6 +33,7 @@ const navigation = [
   { name: 'Receipts', href: '/receipts', icon: Receipt },
   { name: 'Customers', href: '/clients', icon: Users },
   { name: 'Quotations', href: '/quotations', icon: ClipboardList },
+  { name: 'Products', href: '/products', icon: Package },
   { name: 'Settings', href: '/settings', icon: Settings },
 ];
 
