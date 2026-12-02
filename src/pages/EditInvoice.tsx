@@ -677,7 +677,7 @@ export default function EditInvoice() {
 
                 <div className="space-y-2">
                   <Label>
-                    Discount {formData.discount_type === 'percentage' ? '(%)' : '(â‚¹)'}
+                    Discount {formData.discount_type === 'percentage' ? '(%)' : '(₹)'}
                   </Label>
                   <Input
                     type="number"

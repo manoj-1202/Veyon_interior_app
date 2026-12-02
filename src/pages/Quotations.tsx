@@ -173,9 +173,10 @@ export default function Quotations() {
     if (y > 235) { pdf.addPage(); y = 22; }
     const right = pageWidth - margin;
     const labelX = right - 70;
+    const labelRightX = right - 40;
     const moneyLine = (label: string, amount: number, bold = false) => {
       pdf.setFont('helvetica', bold ? 'bold' : 'normal'); pdf.setFontSize(bold ? 11 : 9); pdf.setTextColor(39, 48, 43);
-      pdf.text(label, labelX, y); pdf.text(formatINR(amount), right, y, { align: 'right' }); y += bold ? 8 : 6;
+      pdf.text(label, labelRightX, y, { align: 'right' }); pdf.text(formatINR(amount), right, y, { align: 'right' }); y += bold ? 8 : 6;
     };
     moneyLine('Subtotal', subtotal);
     if (discount > 0) moneyLine('Discount', -discount);
@@ -187,7 +188,8 @@ export default function Quotations() {
     if (quote.installationDate) { pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9); pdf.text(`Planned installation: ${quote.installationDate}`, margin, y + 3); y += 10; }
     if (quote.notes) { pdf.setFont('helvetica', 'bold'); pdf.text('Notes & terms', margin, y + 4); pdf.setFont('helvetica', 'normal'); pdf.text(pdf.splitTextToSize(quote.notes, pageWidth - margin * 2), margin, y + 10); }
     pdf.setFontSize(8); pdf.setTextColor(105, 113, 108); pdf.text('Thank you for considering Veyon Interiors.', pageWidth / 2, 285, { align: 'center' });
-    pdf.save(`${quote.quoteNumber.replaceAll('/', '-')}.pdf`);
+    const customerFileName = quote.clientName.trim().replace(/[<>:"/\\|?*\u0000-\u001F]/g, '-').replace(/[. ]+$/g, '') || 'Customer';
+    pdf.save(`${customerFileName}.pdf`);
   };
 
   const save = async (download = false) => {

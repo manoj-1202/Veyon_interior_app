@@ -54,6 +54,7 @@ export default function Clients() {
   const { user } = useAuth();
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
@@ -66,6 +67,8 @@ export default function Clients() {
   }, [user]);
 
   const fetchClients = async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const { data, error } = await supabase
         .from('clients')
@@ -76,6 +79,7 @@ export default function Clients() {
       setClients(data || []);
     } catch (error) {
       console.error('Error fetching clients:', error);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -231,7 +235,13 @@ export default function Clients() {
       </div>
 
       {/* Clients Grid */}
-      {filteredClients.length > 0 ? (
+      {loadError ? (
+        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
+          <p className="font-medium">Customers couldn’t be loaded.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Check your connection and try again.</p>
+          <Button variant="outline" className="mt-4" onClick={() => void fetchClients()}>Retry</Button>
+        </div>
+      ) : filteredClients.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredClients.map((client) => (
             <ClientCard

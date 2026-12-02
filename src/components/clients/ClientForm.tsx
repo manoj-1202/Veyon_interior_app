@@ -32,6 +32,7 @@ interface ClientFormProps {
   isEditing: boolean;
   userId: string;
   clientId?: string;
+  isSubmitting?: boolean;
 }
 
 export function ClientForm({
@@ -42,6 +43,7 @@ export function ClientForm({
   isEditing,
   userId,
   clientId,
+  isSubmitting = false,
 }: ClientFormProps) {
   return (
     <form onSubmit={onSubmit} className="space-y-4">
@@ -154,8 +156,8 @@ export function ClientForm({
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit">
-          {isEditing ? 'Update customer' : 'Add customer'}
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Saving…' : isEditing ? 'Update customer' : 'Add customer'}
         </Button>
       </div>
     </form>

@@ -34,6 +34,21 @@ import { Loader2, Plus, Trash2, ArrowLeft, Save } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useProductCatalog } from '@/hooks/useProductCatalog';
 import { VariantChecklist } from '@/components/products/VariantChecklist';
+import { ClientForm, type ClientFormData } from '@/components/clients/ClientForm';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+
+const emptyClientForm: ClientFormData = {
+  client_name: '',
+  production_house_name: '',
+  contact_person: '',
+  phone: '',
+  email: '',
+  billing_address: '',
+  gstin: '',
+  state: '',
+  aadhar_image_url: '',
+  pan_image_url: '',
+};
 
 interface LineItem {
   id: string;
@@ -58,6 +73,9 @@ export default function NewInvoice() {
   const { products } = useProductCatalog();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [savingClient, setSavingClient] = useState(false);
+  const [clientDialogOpen, setClientDialogOpen] = useState(false);
+  const [clientFormData, setClientFormData] = useState<ClientFormData>(emptyClientForm);
   const [clients, setClients] = useState<Client[]>([]);
   const [companyState, setCompanyState] = useState('');
 
@@ -142,6 +160,43 @@ export default function NewInvoice() {
   };
 
   const selectedClient = clients.find((c) => c.id === formData.client_id);
+
+  const handleCreateClient = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!user || savingClient) return;
+
+    setSavingClient(true);
+    try {
+      const { data, error } = await supabase
+        .from('clients')
+        .insert({
+          client_name: clientFormData.client_name.trim(),
+          production_house_name: clientFormData.production_house_name || null,
+          contact_person: clientFormData.contact_person || null,
+          phone: clientFormData.phone || null,
+          email: clientFormData.email || null,
+          billing_address: clientFormData.billing_address || null,
+          gstin: clientFormData.gstin || null,
+          state: clientFormData.state,
+          aadhar_image_url: clientFormData.aadhar_image_url || null,
+          pan_image_url: clientFormData.pan_image_url || null,
+          user_id: user.id,
+        })
+        .select('*')
+        .single();
+
+      if (error) throw error;
+      setClients((current) => [...current, data]);
+      setFormData((current) => ({ ...current, client_id: data.id }));
+      setClientDialogOpen(false);
+      setClientFormData(emptyClientForm);
+      toast.success('Customer created and selected.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not create customer.');
+    } finally {
+      setSavingClient(false);
+    }
+  };
 
   // Auto-set GST type based on client state
   useEffect(() => {
@@ -316,25 +371,27 @@ export default function NewInvoice() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-2 sm:col-span-2">
               <Label>Customer *</Label>
-              <Select
-                value={formData.client_id}
-                onValueChange={(value) =>
-                  setFormData({ ...formData, client_id: value })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a client" />
-                </SelectTrigger>
-                <SelectContent>
-                  {clients.map((client) => (
-                    <SelectItem key={client.id} value={client.id}>
-                      {client.client_name}
-                      {client.production_house_name &&
-                        ` (${client.production_house_name})`}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="flex gap-2">
+                <Select
+                  value={formData.client_id}
+                  onValueChange={(value) => setFormData({ ...formData, client_id: value })}
+                >
+                  <SelectTrigger className="min-w-0 flex-1">
+                    <SelectValue placeholder="Select a client" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {clients.map((client) => (
+                      <SelectItem key={client.id} value={client.id}>
+                        {client.client_name}
+                        {client.production_house_name && ` (${client.production_house_name})`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button type="button" variant="outline" onClick={() => setClientDialogOpen(true)}>
+                  <Plus className="mr-2 h-4 w-4" />Create customer
+                </Button>
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -606,7 +663,7 @@ export default function NewInvoice() {
 
                 <div className="space-y-2">
                   <Label>
-                    Discount {formData.discount_type === 'percentage' ? '(%)' : '(â‚¹)'}
+                    Discount {formData.discount_type === 'percentage' ? '(%)' : '(₹)'}
                   </Label>
                   <Input
                     type="number"
@@ -713,6 +770,23 @@ export default function NewInvoice() {
           </Button>
         </div>
       </form>
+      <Dialog open={clientDialogOpen} onOpenChange={(open) => {
+        setClientDialogOpen(open);
+        if (!open) setClientFormData(emptyClientForm);
+      }}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader><DialogTitle>Create customer</DialogTitle></DialogHeader>
+          <ClientForm
+            formData={clientFormData}
+            setFormData={setClientFormData}
+            onSubmit={(event) => void handleCreateClient(event)}
+            onCancel={() => setClientDialogOpen(false)}
+            isEditing={false}
+            userId={user?.id || ''}
+            isSubmitting={savingClient}
+          />
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }

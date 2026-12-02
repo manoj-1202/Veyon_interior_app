@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Receipt, Search } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ReceiptDetailDialog } from '@/components/receipts/ReceiptDetailDialog';
 
@@ -46,6 +47,7 @@ export default function Receipts() {
   const { user } = useAuth();
   const [receipts, setReceipts] = useState<ReceiptWithDetails[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMonth, setSelectedMonth] = useState('all');
   const [monthOptions, setMonthOptions] = useState<{ value: string; label: string }[]>([
@@ -61,6 +63,8 @@ export default function Receipts() {
   }, [user]);
 
   const fetchReceipts = async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const { data, error } = await supabase
         .from('receipts')
@@ -90,6 +94,7 @@ export default function Receipts() {
       ]);
     } catch (error) {
       console.error('Error fetching receipts:', error);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -166,7 +171,13 @@ export default function Receipts() {
       </div>
 
       {/* Receipts List */}
-      {filteredReceipts.length > 0 ? (
+      {loadError ? (
+        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
+          <p className="font-medium">Receipts couldn’t be loaded.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Check your connection and try again.</p>
+          <Button variant="outline" className="mt-4" onClick={() => void fetchReceipts()}>Retry</Button>
+        </div>
+      ) : filteredReceipts.length > 0 ? (
         <div className="glass-card overflow-hidden rounded-xl border border-border">
           <div className="divide-y divide-border">
             {filteredReceipts.map((receipt) => (

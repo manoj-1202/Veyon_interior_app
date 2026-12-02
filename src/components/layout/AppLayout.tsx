@@ -64,11 +64,12 @@ export function AppLayout({ children }: AppLayoutProps) {
 
         <nav className="flex-1 space-y-1 p-4">
           {navigation.map((item) => {
-            const isActive = location.pathname === item.href;
+            const isActive = location.pathname === item.href || (item.href !== '/dashboard' && location.pathname.startsWith(`${item.href}/`));
             return (
               <Link
                 key={item.name}
                 to={item.href}
+                aria-current={isActive ? 'page' : undefined}
                 className={cn(
                   'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200',
                   isActive
@@ -114,8 +115,12 @@ export function AppLayout({ children }: AppLayoutProps) {
           <span className="font-semibold">Veyon Interiors</span>
         </div>
         <button
+          type="button"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           className="p-2 text-foreground"
+          aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-navigation"
         >
           {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
@@ -124,14 +129,15 @@ export function AppLayout({ children }: AppLayoutProps) {
       {/* Mobile menu */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-40 bg-background pt-16 lg:hidden">
-          <nav className="space-y-1 p-4">
+          <nav id="mobile-navigation" aria-label="Mobile navigation" className="space-y-1 p-4">
             {navigation.map((item) => {
-              const isActive = location.pathname === item.href;
+              const isActive = location.pathname === item.href || (item.href !== '/dashboard' && location.pathname.startsWith(`${item.href}/`));
               return (
                 <Link
                   key={item.name}
                   to={item.href}
                   onClick={() => setMobileMenuOpen(false)}
+                  aria-current={isActive ? 'page' : undefined}
                   className={cn(
                     'flex items-center gap-3 rounded-lg px-4 py-3 text-base font-medium transition-colors',
                     isActive

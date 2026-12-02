@@ -133,16 +133,17 @@ export async function generateInvoicePDF(invoice: InvoiceData) {
 
   const labelX = width - margin - 75;
   const amountX = width - margin;
+  const labelRightX = amountX - 40;
   const totalLine = (label: string, value: number, bold = false) => {
     pdf.setTextColor(...ink); pdf.setFont('helvetica', bold ? 'bold' : 'normal'); pdf.setFontSize(bold ? 10 : 8);
-    pdf.text(label, labelX, y); pdf.text(inr(value), amountX, y, { align: 'right' }); y += bold ? 7 : 5;
+    pdf.text(label, labelRightX, y, { align: 'right' }); pdf.text(inr(value), amountX, y, { align: 'right' }); y += bold ? 7 : 5;
   };
   totalLine('Subtotal', invoice.subtotal);
   if (invoice.discountAmount > 0) totalLine('Discount', -invoice.discountAmount);
   if (invoice.gstType === 'cgst_sgst') { totalLine('CGST', invoice.cgstAmount); totalLine('SGST', invoice.sgstAmount); }
   if (invoice.gstType === 'igst') totalLine('IGST', invoice.igstAmount);
   if (invoice.roundOff) totalLine('Round off', invoice.roundOff);
-  pdf.setDrawColor(...green); pdf.line(labelX, y - 2, amountX, y - 2);
+  // pdf.setDrawColor(...green); pdf.line(labelX, y - 2, amountX, y - 2);
   totalLine('Grand total', invoice.total, true);
   totalLine('Paid to date', invoice.totalPaid);
   totalLine('Balance due', invoice.balanceDue, true);
@@ -168,5 +169,6 @@ export async function generateInvoicePDF(invoice: InvoiceData) {
     pdf.text(`${invoice.company.name || 'Veyon Interiors'}  |  Thank you for your business`, margin, height - 8);
     pdf.text(`${page} / ${pages}`, width - margin, height - 8, { align: 'right' });
   }
-  pdf.save(`${invoice.invoiceNumber}.pdf`);
+  const customerFileName = invoice.client.name.trim().replace(/[<>:"/\\|?*\u0000-\u001F]/g, '-').replace(/[. ]+$/g, '') || 'Customer';
+  pdf.save(`${customerFileName}.pdf`);
 }

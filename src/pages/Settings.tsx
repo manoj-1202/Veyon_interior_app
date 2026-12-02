@@ -49,8 +49,7 @@ const uploadLogo = async (): Promise<string | null> => {
   if (!logoFile) return profile.logo_url || null;
 
   if (!logoFile.type.startsWith('image/')) {
-    toast.error('Please upload a valid image file');
-    return profile.logo_url || null;
+    throw new Error('Please upload a valid image file.');
   }
 
   setUploadingLogo(true);
@@ -69,9 +68,8 @@ const uploadLogo = async (): Promise<string | null> => {
 
     const { data } = supabase.storage.from('company-logos').getPublicUrl(filePath);
     return data.publicUrl;
-  } catch (error: any) {
-    toast.error(error.message);
-    return null;
+  } catch (error) {
+    throw new Error(error instanceof Error ? error.message : 'Could not upload the company logo.');
   } finally {
     setUploadingLogo(false);
   }
@@ -112,10 +110,12 @@ const uploadLogo = async (): Promise<string | null> => {
 
     const updatedProfile = { ...profile, logo_url: logoURL };
 
-    const { data: existing } = await supabase
+    const { data: existing, error: lookupError } = await supabase
       .from('company_profile')
       .select('id')
-      .single();
+      .maybeSingle();
+
+    if (lookupError) throw lookupError;
 
     if (existing) {
       const { error } = await supabase

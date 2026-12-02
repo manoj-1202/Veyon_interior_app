@@ -38,6 +38,7 @@ export default function Invoices() {
   const { user } = useAuth();
   const [invoices, setInvoices] = useState<(Invoice & { clients: Client | null })[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedMonth, setSelectedMonth] = useState('all');
@@ -52,6 +53,8 @@ export default function Invoices() {
   }, [user]);
 
   const fetchInvoices = async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const { data, error } = await supabase
         .from('invoices')
@@ -70,6 +73,7 @@ export default function Invoices() {
       ]);
     } catch (error) {
       console.error('Error fetching invoices:', error);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -161,7 +165,13 @@ export default function Invoices() {
       </div>
 
       {/* Invoices List */}
-      {filteredInvoices.length > 0 ? (
+      {loadError ? (
+        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
+          <p className="font-medium">Invoices couldn’t be loaded.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Check your connection and try again.</p>
+          <Button variant="outline" className="mt-4" onClick={() => void fetchInvoices()}>Retry</Button>
+        </div>
+      ) : filteredInvoices.length > 0 ? (
         <div className="glass-card overflow-hidden rounded-xl border border-border">
           <div className="divide-y divide-border">
             {filteredInvoices.map((invoice) => (
