@@ -164,6 +164,10 @@ const App = () => {
             <li>In this folder, copy <code className="text-foreground">.env.example</code> to <code className="text-foreground">.env</code>.</li>
             <li>Put that project's URL and publishable key in <code className="text-foreground">.env</code>.</li>
             <li>Stop and restart Vite with <code className="text-foreground">npm run dev</code>.</li>
+            <li>
+              For Vercel, add the same variables in your project’s Environment Variables settings and redeploy.
+              A local <code className="text-foreground">.env</code> file is not included in deployments.
+            </li>
           </ol>
           <p className="mt-6 rounded-md bg-secondary p-3 font-mono text-xs text-secondary-foreground">
             VITE_SUPABASE_URL=https://your-project.supabase.co<br />
