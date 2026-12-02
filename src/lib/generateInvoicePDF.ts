@@ -61,23 +61,47 @@ export async function generateInvoicePDF(invoice: InvoiceData) {
   pdf.setFont('helvetica', 'bold'); pdf.setFontSize(15); pdf.text('TAX INVOICE', width - margin, 16, { align: 'right' });
   pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8); pdf.text(invoice.invoiceNumber, width - margin, 23, { align: 'right' });
 
-  let y = 48;
   const section = (title: string, x: number, top: number) => { pdf.setTextColor(...green); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.text(title.toUpperCase(), x, top); };
-  section('Bill to', margin, y);
-  section('Invoice details', width / 2 + 5, y);
-  y += 6;
-  pdf.setTextColor(...ink); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(10); pdf.text(invoice.client.name || 'Customer', margin, y);
-  pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8);
-  const customerLines = [invoice.client.address, invoice.client.phone, invoice.client.email, invoice.client.gstin && `GSTIN ${invoice.client.gstin}`].filter(Boolean);
-  pdf.text(pdf.splitTextToSize(customerLines.join('\n'), 78), margin, y + 5);
-  const metaX = width / 2 + 5;
-  pdf.setTextColor(...ink); pdf.setFontSize(8);
-  pdf.text(`Invoice no.  ${invoice.invoiceNumber}`, metaX, y);
-  pdf.text(`Issue date  ${invoice.date}`, metaX, y + 5);
-  pdf.text(`Due date  ${invoice.dueDate}`, metaX, y + 10);
-  pdf.text(`Project  ${invoice.projectTitle}`, metaX, y + 15, { maxWidth: width - metaX - margin });
-  pdf.text(`Type  ${invoice.projectType}`, metaX, y + 20);
-  y += 36;
+  let y = 48;
+  const partyWidth = width / 2 - margin - 6;
+  const drawParty = (title: string, x: number, name: string, details: string[]) => {
+    section(title, x, y);
+    pdf.setTextColor(...ink); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9);
+    pdf.text(pdf.splitTextToSize(name, partyWidth), x, y + 6);
+    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8);
+    const lines = details.flatMap((line) => pdf.splitTextToSize(line, partyWidth));
+    if (lines.length) pdf.text(lines, x, y + 11);
+    return y + 8 + lines.length * 4;
+  };
+  const companyBottom = drawParty('From', margin, invoice.company.name || 'Veyon Interiors', [
+    invoice.company.address,
+    invoice.company.phone && `Phone: ${invoice.company.phone}`,
+    invoice.company.email && `Email: ${invoice.company.email}`,
+    invoice.company.gstin && `GSTIN: ${invoice.company.gstin}`,
+  ].filter(Boolean) as string[]);
+  const clientX = width / 2 + 5;
+  const clientBottom = drawParty('Bill to', clientX, invoice.client.name || 'Customer', [
+    invoice.client.address,
+    invoice.client.phone && `Phone: ${invoice.client.phone}`,
+    invoice.client.email && `Email: ${invoice.client.email}`,
+    invoice.client.gstin && `GSTIN: ${invoice.client.gstin}`,
+  ].filter(Boolean) as string[]);
+
+  y = Math.max(companyBottom, clientBottom) + 5;
+  section('Invoice details', margin, y);
+  autoTable(pdf, {
+    startY: y + 2,
+    body: [
+      [`Invoice no.  ${invoice.invoiceNumber}`, `Issue date  ${invoice.date}`],
+      [`Due date  ${invoice.dueDate}`, `Project  ${invoice.projectTitle}`],
+      [`Type  ${invoice.projectType}`, ''],
+    ],
+    theme: 'plain',
+    styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.5, textColor: ink, overflow: 'linebreak' },
+    columnStyles: { 0: { cellWidth: 90 }, 1: { cellWidth: 90 } },
+    margin: { left: margin, right: margin },
+  });
+  y = ((pdf as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || y + 20) + 5;
 
   if (invoice.site.address || invoice.site.contactName || invoice.site.measurementDate || invoice.site.installationDate) {
     section('Installation site', margin, y); y += 5;

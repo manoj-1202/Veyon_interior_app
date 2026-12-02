@@ -54,6 +54,7 @@ type QuoteData = {
   items: QuoteItem[];
 };
 type SavedQuote = QuoteData & { id: string; grandTotal: number };
+type CompanyDetails = { company_name: string; office_address: string | null; phone: string | null; email: string | null; gstin: string | null };
 
 const today = () => new Date().toISOString().slice(0, 10);
 const newItem = (): QuoteItem => ({ id: crypto.randomUUID(), category: '', description: '', width: '', height: '', profile: '', glass: '', finish: '', hardware: '', quantity: 1, unit: 'Piece', rate: 0, installation: true, selectedVariants: [] });
@@ -68,12 +69,16 @@ export default function Quotations() {
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<QuoteData>(initialQuote());
+  const [companyInfo, setCompanyInfo] = useState<CompanyDetails | null>(null);
 
   useEffect(() => {
     if (!user) return;
     const load = async () => {
       const { data, error } = await supabase.from('quotations').select('*').order('created_at', { ascending: false });
       if (error) toast.error(`Could not load quotations: ${error.message}`);
+      const { data: companyData, error: companyError } = await supabase.from('company_profile').select('company_name, office_address, phone, email, gstin').maybeSingle();
+      if (companyError) toast.error(`Could not load company details: ${companyError.message}`);
+      setCompanyInfo(companyData);
       const records = (data || []).flatMap((row) => {
         const value = row.quotation_data as unknown as QuoteData;
         return value?.version === 2 && Array.isArray(value.items) ? [{ ...value, id: row.id, grandTotal: Number(row.grand_total) }] : [];
@@ -113,22 +118,44 @@ export default function Quotations() {
     pdf.setFillColor(31, 91, 71);
     pdf.rect(0, 0, pageWidth, 43, 'F');
     pdf.setTextColor(255, 255, 255);
-    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(20); pdf.text('VEYON INTERIORS', margin, 19);
-    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9); pdf.text('Windows | Doors | Interior Solutions', margin, 27);
+    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(20); pdf.text(companyInfo?.company_name || 'Veyon Interiors', margin, 19, { maxWidth: pageWidth / 2 - margin });
     pdf.setFont('helvetica', 'bold'); pdf.setFontSize(15); pdf.text('QUOTATION', pageWidth - margin, 19, { align: 'right' });
     pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9); pdf.text(quote.quoteNumber, pageWidth - margin, 27, { align: 'right' });
     pdf.setTextColor(39, 48, 43);
-    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(11); pdf.text('Prepared for', margin, 55);
-    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9);
-    pdf.text([quote.clientName, quote.contactPerson, quote.phone, quote.email].filter(Boolean), margin, 62);
-    pdf.setFont('helvetica', 'bold'); pdf.text('Project & site', 112, 55);
-    pdf.setFont('helvetica', 'normal');
-    pdf.text([quote.projectTitle, quote.projectType, quote.siteAddress].filter(Boolean), 112, 62, { maxWidth: pageWidth - 112 - margin });
-    pdf.setFontSize(8); pdf.setTextColor(95, 105, 99);
-    pdf.text(`Date: ${quote.issueDate}     Valid until: ${quote.validUntil || 'As agreed'}`, margin, 83);
+    const partyY = 52;
+    const partyWidth = pageWidth / 2 - margin - 6;
+    const drawParty = (title: string, x: number, name: string, details: string[]) => {
+      pdf.setTextColor(31, 91, 71); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.text(title.toUpperCase(), x, partyY);
+      pdf.setTextColor(39, 48, 43); pdf.setFontSize(9); pdf.text(pdf.splitTextToSize(name, partyWidth), x, partyY + 6);
+      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8);
+      const lines = details.flatMap((line) => pdf.splitTextToSize(line, partyWidth));
+      if (lines.length) pdf.text(lines, x, partyY + 11);
+      return partyY + 8 + lines.length * 4;
+    };
+    const fromBottom = drawParty('From', margin, companyInfo?.company_name || 'Veyon Interiors', [
+      companyInfo?.office_address,
+      companyInfo?.phone && `Phone: ${companyInfo.phone}`,
+      companyInfo?.email && `Email: ${companyInfo.email}`,
+      companyInfo?.gstin && `GSTIN: ${companyInfo.gstin}`,
+    ].filter(Boolean) as string[]);
+    const billToBottom = drawParty('Bill to', pageWidth / 2 + 5, quote.clientName || 'Customer', [
+      quote.contactPerson && `Contact: ${quote.contactPerson}`,
+      quote.phone && `Phone: ${quote.phone}`,
+      quote.email && `Email: ${quote.email}`,
+      quote.siteAddress && `Project site: ${quote.siteAddress}`,
+    ].filter(Boolean) as string[]);
+    const projectY = Math.max(fromBottom, billToBottom) + 5;
+    pdf.setTextColor(31, 91, 71); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.text('PROJECT & SITE', margin, projectY);
+    pdf.setTextColor(39, 48, 43); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8);
+    const projectLines = pdf.splitTextToSize([quote.projectTitle, quote.projectType].filter(Boolean).join(' | '), pageWidth - margin * 2);
+    if (projectLines.length) pdf.text(projectLines, margin, projectY + 6);
+    const dateY = projectY + 7 + projectLines.length * 4;
+    pdf.setTextColor(95, 105, 99);
+    pdf.text(`Date: ${quote.issueDate}     Valid until: ${quote.validUntil || 'As agreed'}`, margin, dateY);
+    const tableStartY = dateY + 8;
 
     autoTable(pdf, {
-      startY: 90,
+      startY: tableStartY,
       head: [['Product / work', 'Specification', 'Qty', 'Unit', 'Rate', 'Amount']],
       body: quote.items.map((item) => {
         const dimensions = item.width || item.height ? `${item.width || '-'} x ${item.height || '-'} mm` : '';
