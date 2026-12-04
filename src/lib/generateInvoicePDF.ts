@@ -59,7 +59,7 @@ export async function generateInvoicePDF(invoice: InvoiceData) {
   const companyMeta = [invoice.company.address, invoice.company.phone, invoice.company.email, invoice.company.gstin && `GSTIN ${invoice.company.gstin}`].filter(Boolean).join('  |  ');
   pdf.text(pdf.splitTextToSize(companyMeta, width - brandX - margin - 55), brandX, 24);
   pdf.setFont('helvetica', 'bold'); pdf.setFontSize(15); pdf.text('TAX INVOICE', width - margin, 16, { align: 'right' });
-  pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8); pdf.text(invoice.invoiceNumber, width - margin, 23, { align: 'right' });
+  //pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8); pdf.text(invoice.invoiceNumber, width - margin, 23, { align: 'right' });
 
   const section = (title: string, x: number, top: number) => { pdf.setTextColor(...green); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.text(title.toUpperCase(), x, top); };
   let y = 48;
@@ -92,7 +92,7 @@ export async function generateInvoicePDF(invoice: InvoiceData) {
   autoTable(pdf, {
     startY: y + 2,
     body: [
-      [`Invoice no.  ${invoice.invoiceNumber}`, `Issue date  ${invoice.date}`],
+      //[`Invoice no.  ${invoice.invoiceNumber}`, `Issue date  ${invoice.date}`],
       [`Due date  ${invoice.dueDate}`, `Project  ${invoice.projectTitle}`],
       [`Type  ${invoice.projectType}`, ''],
     ],
@@ -166,7 +166,7 @@ export async function generateInvoicePDF(invoice: InvoiceData) {
   for (let page = 1; page <= pages; page += 1) {
     pdf.setPage(page); pdf.setDrawColor(226, 231, 227); pdf.line(margin, height - 13, width - margin, height - 13);
     pdf.setTextColor(...muted); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(7);
-    pdf.text(`${invoice.company.name || 'Veyon Interiors'}  |  Thank you for your business`, margin, height - 8);
+    pdf.text(`${invoice.company.name || 'Veyon Interiors'}  |  Thank you for your Purchase`, margin, height - 8);
     pdf.text(`${page} / ${pages}`, width - margin, height - 8, { align: 'right' });
   }
   const customerFileName = invoice.client.name.trim().replace(/[<>:"/\\|?*\u0000-\u001F]/g, '-').replace(/[. ]+$/g, '') || 'Customer';

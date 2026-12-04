@@ -8,7 +8,7 @@ export type ProductCatalogItem = {
 };
 
 export const DEFAULT_PRODUCTS = [
-  { name: 'PVC', variants: ['Normal', 'Pictured'] },
+  { name: 'PVC Door', variants: ['Normal', 'Pictured'] },
   { name: 'uPVC', variants: ['Normal', 'Heavy', 'Super Heavy'] },
   { name: 'uPVC Windows', variants: [] },
   { name: 'uPVC Doors', variants: [] },

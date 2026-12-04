@@ -72,7 +72,7 @@ export function ClientForm({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
+        {/* <div className="space-y-2">
           <Label htmlFor="contact_person">Contact Person</Label>
           <Input
             id="contact_person"
@@ -81,7 +81,7 @@ export function ClientForm({
               setFormData({ ...formData, contact_person: e.target.value })
             }
           />
-        </div>
+        </div> */}
         <div className="space-y-2">
           <Label htmlFor="phone">Phone</Label>
           <Input

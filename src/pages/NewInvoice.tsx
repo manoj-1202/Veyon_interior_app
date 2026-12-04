@@ -44,8 +44,8 @@ const emptyClientForm: ClientFormData = {
   phone: '',
   email: '',
   billing_address: '',
-  gstin: '',
-  state: '',
+  gstin: 'Nil',
+  state: 'Tamil Nadu',
   aadhar_image_url: '',
   pan_image_url: '',
 };
@@ -77,7 +77,6 @@ export default function NewInvoice() {
   const [clientDialogOpen, setClientDialogOpen] = useState(false);
   const [clientFormData, setClientFormData] = useState<ClientFormData>(emptyClientForm);
   const [clients, setClients] = useState<Client[]>([]);
-  const [companyState, setCompanyState] = useState('');
 
   const [formData, setFormData] = useState({
     client_id: '',
@@ -92,7 +91,7 @@ export default function NewInvoice() {
     site_contact_phone: '',
     measurement_date: '',
     installation_date: '',
-    gst_type: 'cgst_sgst' as GstType,
+    gst_type: 'no_gst' as GstType,
     discount_type: 'flat',
     discount_value: 0,
     notes: '',
@@ -144,16 +143,6 @@ export default function NewInvoice() {
         invoice_number: generateInvoiceNumber(count || 0),
       }));
 
-      // Fetch company state
-      const { data: profile } = await supabase
-        .from('company_profile')
-        .select('office_address')
-        .single();
-
-      if (profile?.office_address) {
-        // Try to extract state from address
-        setCompanyState(profile.office_address);
-      }
     } catch (error) {
       console.error('Error fetching initial data:', error);
     }
@@ -197,17 +186,6 @@ export default function NewInvoice() {
       setSavingClient(false);
     }
   };
-
-  // Auto-set GST type based on client state
-  useEffect(() => {
-    if (selectedClient && companyState) {
-      const isSameState = companyState.toLowerCase().includes(selectedClient.state.toLowerCase());
-      setFormData((prev) => ({
-        ...prev,
-        gst_type: isSameState ? 'cgst_sgst' : 'igst',
-      }));
-    }
-  }, [selectedClient, companyState]);
 
   const updateItem = (id: string, field: keyof LineItem, value: any) => {
     setItems((prev) =>
@@ -394,10 +372,10 @@ export default function NewInvoice() {
               </div>
             </div>
 
-            <div className="space-y-2">
+            {/* <div className="space-y-2">
               <Label>Invoice Number</Label>
               <Input value={formData.invoice_number} disabled />
-            </div>
+            </div> */}
 
             <div className="space-y-2">
               <Label>Invoice Date</Label>
@@ -638,7 +616,7 @@ export default function NewInvoice() {
                 <p className="text-xs text-muted-foreground">
                   {selectedClient
                     ? `Client state: ${selectedClient.state}`
-                    : 'Select a client to auto-detect GST type'}
+                    : 'No GST is selected by default. Choose a GST type if applicable.'}
                 </p>
               </div>
 
